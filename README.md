@@ -76,35 +76,40 @@ If you'd rather skip the plugin and only connect the MCP server, add this to `~/
 
 ## GitHub Copilot in VS Code (agent mode)
 
-VS Code has no plugin install, so connect the MCP server directly. Open your user MCP config (Command Palette → **MCP: Open User Configuration**) and add:
+VS Code picks up plugins installed with the Copilot CLI automatically, so the [Copilot CLI install](#install--github-copilot-cli) above also sets up VS Code. Without the Copilot CLI, install from Copilot Chat instead, sending one command at a time:
+
+```text
+/plugin marketplace add roryplans/agent-plugins
+/plugin install roryplans@roryplans
+```
+
+The plugin adds the RoryPlans MCP server. To skip the plugin and only connect the server, add it to the Copilot Global config at `~/.copilot/mcp-config.json`, the same file Copilot CLI uses:
 
 ```json
 {
-  "inputs": [
-    {
-      "type": "promptString",
-      "id": "roryplans-token",
-      "description": "RoryPlans API token",
-      "password": true
-    }
-  ],
-  "servers": {
+  "mcpServers": {
     "roryplans": {
       "type": "http",
       "url": "https://www.roryplans.ai/api/mcp",
-      "headers": { "Authorization": "Bearer ${input:roryplans-token}" }
+      "headers": { "Authorization": "Bearer ${RORYPLANS_MCP_TOKEN}" }
     }
   }
 }
 ```
 
-VS Code prompts for the token the first time the server starts and keeps it in its secret storage. Prefer the user-level config over a workspace `.vscode/mcp.json` so the server config isn't committed by accident; never put the literal token in either file.
+Use this format, not the older `.vscode/mcp.json` `servers`/`inputs` setup: VS Code's agent doesn't read `.vscode/mcp.json` directly. Never put the literal token in either file.
 
-The skills aren't available in VS Code, but the tools are: ask Copilot in agent mode to *"pull the next RoryPlans task for agent github_copilot"* or *"list my RoryPlans plans"*.
+Then:
+
+1. Set `RORYPLANS_MCP_TOKEN` in your shell profile (see [Token setup](#token-setup-required)), and fully quit and reopen VS Code so it inherits the variable. If it still can't authenticate, start VS Code from a terminal that has the variable, with `code .`.
+2. Open **Chat: Open Customizations → MCP Servers** and start or enable **roryplans**. Approve the trust prompt if one appears.
+3. On **Copilot Business or Enterprise**, your organization's Copilot policy must allow MCP servers.
+
+To run assigned work, open Copilot Chat in **Agent** mode. RoryPlans **Manage Agents → Connect Platform → GitHub Copilot** gives you a `.github/prompts/roryplans-next.prompt.md` prompt file, so you can type `/roryplans-next` to pull and run one task. You can also just ask: *"pull the next RoryPlans task for agent github-copilot"* or *"list my RoryPlans plans"*. RoryPlans accepts both `github-copilot` and `github_copilot` as the GitHub Copilot agent ID.
 
 ## Token setup (required)
 
-The MCP server authenticates with a RoryPlans API token read from the `RORYPLANS_MCP_TOKEN` environment variable (VS Code: the `inputs` prompt above).
+The MCP server authenticates with a RoryPlans API token read from the `RORYPLANS_MCP_TOKEN` environment variable, in Claude Code, Codex, Copilot CLI and VS Code alike.
 
 **Easiest path:** start a session and run the setup command — `/roryplans:setup` in Claude Code, `/roryplans/setup` in Copilot CLI, or ask Codex to run the plugin's `setup` skill. It walks you through creating a token, stores it (Claude Code: `~/.claude/settings.json` `env` block; Codex and Copilot CLI: your shell profile), and tells you how to verify. Then restart. (Note: a token pasted into chat becomes part of that conversation's transcript — use the manual path below if you'd rather keep it out.)
 
@@ -153,7 +158,7 @@ Plan tools work through normal conversation, e.g. *"Create a RoryPlans plan for 
 ## Troubleshooting
 
 **MCP server shows failed / every call returns 401 Unauthorized**
-`RORYPLANS_MCP_TOKEN` is missing, empty, or expired in the environment the app was started from. Re-check the token setup steps above, then start a new session. If the token was revoked, create a new one in RoryPlans. In VS Code, open **MCP: List Servers**, pick **roryplans**, and restart it; if the saved token is stale, clear the stored input so VS Code prompts for it again.
+`RORYPLANS_MCP_TOKEN` is missing, empty, or expired in the environment the app was started from. Re-check the token setup steps above, then start a new session. If the token was revoked, create a new one in RoryPlans. In VS Code, fully quit and reopen it after changing `RORYPLANS_MCP_TOKEN` (or start it with `code .` from a terminal that has the variable), then restart **roryplans** under **Chat: Open Customizations → MCP Servers**.
 
 **No plans found**
 Confirm the token belongs to the RoryPlans user you expect, and that the plan is owned by that user or shared with their team.

@@ -1,0 +1,16 @@
+{
+  "name": "roryplans",
+  "version": "0.4.0",
+  "description": "Connect GitHub Copilot to RoryPlans: plan management tools and the coding-agent dispatch queue over the RoryPlans remote MCP server.",
+  "author": {
+    "name": "RoryPlans",
+    "url": "https://www.roryplans.ai"
+  },
+  "homepage": "https://www.roryplans.ai/documentation/claude-connector",
+  "repository": "https://github.com/roryplans/agent-plugins",
+  "category": "productivity",
+  "keywords": ["roryplans", "planning", "tasks", "mcp", "agent-dispatch"],
+  "skills": "skills/",
+  "hooks": "hooks/hooks.copilot.json",
+  "mcpServers": ".mcp.copilot.json"
+}

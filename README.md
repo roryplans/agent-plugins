@@ -1,14 +1,22 @@
 # RoryPlans agent plugins
 
-Connect your coding agent — **Claude Code** or **Codex** — to [RoryPlans](https://www.roryplans.ai): plan management tools and the coding-agent dispatch queue, delivered over the RoryPlans remote MCP server. One repo, one plugin, dual manifests.
+Connect your coding agent — **Claude Code**, **Codex**, or **GitHub Copilot** — to [RoryPlans](https://www.roryplans.ai): plan management tools and the coding-agent dispatch queue, delivered over the RoryPlans remote MCP server. One repo, one plugin, one manifest per platform.
 
 Installing the plugin gives you:
 
 - **The RoryPlans MCP server**, auto-configured (`https://www.roryplans.ai/api/mcp`) — plan tools (`create_plan`, `modify_plan`, `duplicate_plan`, `list_plans`, `list_tasks`) and dispatch-queue tools (`get_next_task`, `list_pending_tasks`, `complete_task`, `fail_task`).
-- **`setup`** — guided token setup (`/roryplans:setup` in Claude Code).
-- **`next`** — pull and execute the next queued dispatch task, then report back. One task per cycle. (`/roryplans:next` in Claude Code.)
-- **`tasks`** — list pending dispatch tasks for your agent. (`/roryplans:tasks` in Claude Code.)
+- **`setup`** — guided token setup (`/roryplans:setup` in Claude Code, `/roryplans/setup` in Copilot CLI).
+- **`next`** — pull and execute the next queued dispatch task, then report back. One task per cycle. (`/roryplans:next` in Claude Code, `/roryplans/next` in Copilot CLI.)
+- **`tasks`** — list pending dispatch tasks for your agent. (`/roryplans:tasks` in Claude Code, `/roryplans/tasks` in Copilot CLI.)
 - **A task-loop skill** the agent uses automatically whenever you talk about RoryPlans plans or queued agent work.
+
+| Platform | Manifest | MCP config | Hook |
+| --- | --- | --- | --- |
+| Claude Code | `plugin/.claude-plugin/plugin.json` | `plugin/.mcp.json` | `plugin/hooks/hooks.json` |
+| Codex | `plugin/.codex-plugin/plugin.json` | `plugin/.mcp.codex.json` | `plugin/hooks/hooks.json` |
+| GitHub Copilot CLI | `plugin/.github/plugin/plugin.json` | `plugin/.mcp.copilot.json` | `plugin/hooks/hooks.copilot.json` |
+
+All three share `plugin/skills/`. The marketplace (`.claude-plugin/marketplace.json`) is read by both Claude Code and Copilot CLI.
 
 > This repo was previously named `roryplans/claude-plugin`; GitHub redirects keep existing installs working.
 
@@ -34,11 +42,71 @@ If you'd rather skip the plugin and only connect the MCP server:
 codex mcp add roryplans --url https://www.roryplans.ai/api/mcp --bearer-token-env-var RORYPLANS_MCP_TOKEN
 ```
 
+## Install — GitHub Copilot CLI
+
+```bash
+copilot plugin marketplace add roryplans/agent-plugins
+copilot plugin install roryplans@roryplans
+```
+
+If you installed an earlier version and it shows as disabled, enable it:
+
+```bash
+copilot plugin enable roryplans@roryplans
+```
+
+Copilot CLI uses its own `sessionStart` hook (`hooks.copilot.json`). It emits JSON `additionalContext` (Copilot ignores plain-text hook output) that tells the agent it is running in Copilot — so the dispatch skills default to agent ID `github_copilot` even when Copilot is backed by a Claude or GPT model — plus the missing-token reminder when `RORYPLANS_MCP_TOKEN` is unset.
+
+Invoke the skills with the plugin-qualified form: `/roryplans/next`, `/roryplans/tasks`, `/roryplans/setup`. Bare `/tasks` is a built-in Copilot CLI command (subagents and background shells), and other bare names can clash with other plugins' skills.
+
+If you'd rather skip the plugin and only connect the MCP server, add this to `~/.copilot/mcp-config.json`:
+
+```json
+{
+  "mcpServers": {
+    "roryplans": {
+      "type": "http",
+      "url": "https://www.roryplans.ai/api/mcp",
+      "headers": { "Authorization": "Bearer ${RORYPLANS_MCP_TOKEN}" },
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+## GitHub Copilot in VS Code (agent mode)
+
+VS Code has no plugin install, so connect the MCP server directly. Open your user MCP config (Command Palette → **MCP: Open User Configuration**) and add:
+
+```json
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "roryplans-token",
+      "description": "RoryPlans API token",
+      "password": true
+    }
+  ],
+  "servers": {
+    "roryplans": {
+      "type": "http",
+      "url": "https://www.roryplans.ai/api/mcp",
+      "headers": { "Authorization": "Bearer ${input:roryplans-token}" }
+    }
+  }
+}
+```
+
+VS Code prompts for the token the first time the server starts and keeps it in its secret storage. Prefer the user-level config over a workspace `.vscode/mcp.json` so the server config isn't committed by accident; never put the literal token in either file.
+
+The skills aren't available in VS Code, but the tools are: ask Copilot in agent mode to *"pull the next RoryPlans task for agent github_copilot"* or *"list my RoryPlans plans"*.
+
 ## Token setup (required)
 
-The MCP server authenticates with a RoryPlans API token read from the `RORYPLANS_MCP_TOKEN` environment variable.
+The MCP server authenticates with a RoryPlans API token read from the `RORYPLANS_MCP_TOKEN` environment variable (VS Code: the `inputs` prompt above).
 
-**Easiest path:** start a session and run the setup command — `/roryplans:setup` in Claude Code, or ask Codex to run the plugin's `setup` skill. It walks you through creating a token, stores it (Claude Code: `~/.claude/settings.json` `env` block; Codex: your shell profile), and tells you how to verify. Then restart. (Note: a token pasted into chat becomes part of that conversation's transcript — use the manual path below if you'd rather keep it out.)
+**Easiest path:** start a session and run the setup command — `/roryplans:setup` in Claude Code, `/roryplans/setup` in Copilot CLI, or ask Codex to run the plugin's `setup` skill. It walks you through creating a token, stores it (Claude Code: `~/.claude/settings.json` `env` block; Codex and Copilot CLI: your shell profile), and tells you how to verify. Then restart. (Note: a token pasted into chat becomes part of that conversation's transcript — use the manual path below if you'd rather keep it out.)
 
 **Manual path:**
 
@@ -53,14 +121,14 @@ The MCP server authenticates with a RoryPlans API token read from the `RORYPLANS
    export RORYPLANS_MCP_TOKEN=rp_your_token_here
    ```
 
-3. Restart your shell (or `source` the profile) and start a new `claude` / `codex` session.
-4. Verify: `claude mcp list` should show **roryplans** as connected; in Codex, run `/mcp`.
+3. Restart your shell (or `source` the profile) and start a new `claude` / `codex` / `copilot` session.
+4. Verify: `claude mcp list` should show **roryplans** as connected; in Codex or Copilot CLI, run `/mcp` (or `copilot mcp list`).
 
-> **Important (Claude Code):** if `RORYPLANS_MCP_TOKEN` is not set, the `${RORYPLANS_MCP_TOKEN}` placeholder in the plugin's MCP config is **not** expanded — the literal string is sent as the bearer token, every call fails with 401, and `claude mcp list` shows a warning about the unset variable. Export the variable in the environment Claude Code starts from, then start a new session. Codex reads the variable by name (`bearer_token_env_var`) and simply fails auth until it's set.
+> **Important (Claude Code and Copilot CLI):** both expand the `${RORYPLANS_MCP_TOKEN}` placeholder in the plugin's MCP header. If the variable is not set, the bearer token is empty or literal, every call fails with 401, `claude mcp list` shows a warning about the unset variable, and Copilot CLI reports roryplans as needing sign-in. Export the variable in the environment the app starts from, then start a new session. Codex reads the variable by name (`bearer_token_env_var`) and simply fails auth until it's set.
 
 ## Usage
 
-Pull and run the next queued task (defaults to agent ID `claude-code` on Claude Code, `codex` on Codex):
+Pull and run the next queued task (defaults to agent ID `claude-code` on Claude Code, `codex` on Codex, `github_copilot` on GitHub Copilot):
 
 ```
 /roryplans:next
@@ -78,20 +146,26 @@ List pending tasks without claiming anything:
 /roryplans:tasks
 ```
 
-In Codex, invoke the same skills from the `$`/`/skills` menu (`next`, `tasks`, `setup`), or just ask for them by name.
+In Copilot CLI, the same commands are `/roryplans/next`, `/roryplans/next my-custom-agent-id`, and `/roryplans/tasks`. In Codex, invoke the same skills from the `$`/`/skills` menu (`next`, `tasks`, `setup`), or just ask for them by name.
 
 Plan tools work through normal conversation, e.g. *"Create a RoryPlans plan for launching our customer onboarding campaign next month"* or *"List my RoryPlans plans."*
 
 ## Troubleshooting
 
 **MCP server shows failed / every call returns 401 Unauthorized**
-`RORYPLANS_MCP_TOKEN` is missing, empty, or expired in the environment the app was started from. Re-check the token setup steps above, then start a new session. If the token was revoked, create a new one in RoryPlans.
+`RORYPLANS_MCP_TOKEN` is missing, empty, or expired in the environment the app was started from. Re-check the token setup steps above, then start a new session. If the token was revoked, create a new one in RoryPlans. In VS Code, open **MCP: List Servers**, pick **roryplans**, and restart it; if the saved token is stale, clear the stored input so VS Code prompts for it again.
 
 **No plans found**
 Confirm the token belongs to the RoryPlans user you expect, and that the plan is owned by that user or shared with their team.
 
+**`next` / `tasks` returns "Agent not found or not owned by you"**
+No agent with that ID exists for your account. For GitHub Copilot, create or connect the `github_copilot` platform in RoryPlans **Manage Agents**, or pass a Custom Platform agent id explicitly.
+
 **`next` / `tasks` reports no pending tasks**
-Dispatch tools only return work queued for the matching agent ID. Check the agent ID in RoryPlans **Manage Agents** and make sure work has actually been dispatched to it. If you connected via a Custom Platform or extra bridge, pass its id explicitly, e.g. `/roryplans:next <agentId>`.
+Dispatch tools only return work queued for the matching agent ID. Check the agent ID in RoryPlans **Manage Agents** and make sure work has actually been dispatched to it. If you connected via a Custom Platform or extra bridge, pass its id explicitly, e.g. `/roryplans:next <agentId>` (Copilot CLI: `/roryplans/next <agentId>`).
+
+**Copilot CLI doesn't show the skills**
+Run `copilot plugin list` to confirm `roryplans` is installed and enabled, and check `~/.copilot/logs` for skill load errors. Versions before 0.4.0 had unquoted `argument-hint` values that Copilot rejected — update with `copilot plugin update roryplans@roryplans`.
 
 **Token creation blocked**
 Creating API tokens or OAuth clients requires an active RoryPlans subscription.

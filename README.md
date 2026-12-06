@@ -55,7 +55,7 @@ If you installed an earlier version and it shows as disabled, enable it:
 copilot plugin enable roryplans@roryplans
 ```
 
-Copilot CLI uses its own `sessionStart` hook (`hooks.copilot.json`). It emits JSON `additionalContext` (Copilot ignores plain-text hook output) that tells the agent it is running in Copilot — so the dispatch skills default to agent ID `github_copilot` even when Copilot is backed by a Claude or GPT model — plus the missing-token reminder when `RORYPLANS_MCP_TOKEN` is unset.
+Copilot CLI uses its own `sessionStart` hook (`hooks.copilot.json`). It emits JSON `additionalContext` (Copilot ignores plain-text hook output) that tells the agent it is running in Copilot — so the dispatch skills default to agent ID `github-copilot` even when Copilot is backed by a Claude or GPT model — plus the missing-token reminder when `RORYPLANS_MCP_TOKEN` is unset.
 
 Invoke the skills with the plugin-qualified form: `/roryplans/next`, `/roryplans/tasks`, `/roryplans/setup`. Bare `/tasks` is a built-in Copilot CLI command (subagents and background shells), and other bare names can clash with other plugins' skills.
 
@@ -100,7 +100,7 @@ VS Code has no plugin install, so connect the MCP server directly. Open your use
 
 VS Code prompts for the token the first time the server starts and keeps it in its secret storage. Prefer the user-level config over a workspace `.vscode/mcp.json` so the server config isn't committed by accident; never put the literal token in either file.
 
-The skills aren't available in VS Code, but the tools are: ask Copilot in agent mode to *"pull the next RoryPlans task for agent github_copilot"* or *"list my RoryPlans plans"*.
+The skills aren't available in VS Code, but the tools are: ask Copilot in agent mode to *"pull the next RoryPlans task for agent github-copilot"* or *"list my RoryPlans plans"*.
 
 ## Token setup (required)
 
@@ -128,7 +128,7 @@ The MCP server authenticates with a RoryPlans API token read from the `RORYPLANS
 
 ## Usage
 
-Pull and run the next queued task (defaults to agent ID `claude-code` on Claude Code, `codex` on Codex, `github_copilot` on GitHub Copilot):
+Pull and run the next queued task (defaults to agent ID `claude-code` on Claude Code, `codex` on Codex, `github-copilot` on GitHub Copilot):
 
 ```
 /roryplans:next
@@ -159,7 +159,7 @@ Plan tools work through normal conversation, e.g. *"Create a RoryPlans plan for 
 Confirm the token belongs to the RoryPlans user you expect, and that the plan is owned by that user or shared with their team.
 
 **`next` / `tasks` returns "Agent not found or not owned by you"**
-No agent with that ID exists for your account. For GitHub Copilot, create or connect the `github_copilot` platform in RoryPlans **Manage Agents**, or pass a Custom Platform agent id explicitly.
+No agent with that ID exists for your account. For GitHub Copilot, create or connect the `github-copilot` platform in RoryPlans **Manage Agents**, or pass a Custom Platform agent id explicitly.
 
 **`next` / `tasks` reports no pending tasks**
 Dispatch tools only return work queued for the matching agent ID. Check the agent ID in RoryPlans **Manage Agents** and make sure work has actually been dispatched to it. If you connected via a Custom Platform or extra bridge, pass its id explicitly, e.g. `/roryplans:next <agentId>` (Copilot CLI: `/roryplans/next <agentId>`).

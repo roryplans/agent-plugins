@@ -28,7 +28,7 @@ RoryPlans can dispatch queued work to coding agents. These tools implement a pul
 
 Follow this contract exactly when pulling dispatched work:
 
-1. Pull ONE task with `get_next_task` using the default `agentId` for this platform — `"claude-code"` when running in Claude Code, `"codex"` when running in Codex, `"github_copilot"` when running in GitHub Copilot (CLI or VS Code) — decide by the host app, not the underlying model (Copilot can run Claude or GPT models). Use a different literal only if the user created a custom platform agent or extra bridge in RoryPlans Manage Agents (accepted values: `claude_cowork`, `claude-code`, `codex`, `github_copilot`, a Custom Platform agent id, or a bridge agent config UUID).
+1. Pull ONE task with `get_next_task` using the default `agentId` for this platform — `"claude-code"` when running in Claude Code, `"codex"` when running in Codex, `"github-copilot"` when running in GitHub Copilot (CLI or VS Code) — decide by the host app, not the underlying model (Copilot can run Claude or GPT models). Use a different literal only if the user created a custom platform agent or extra bridge in RoryPlans Manage Agents (accepted values: `claude_cowork`, `claude-code`, `codex`, `github-copilot`, a Custom Platform agent id, or a bridge agent config UUID).
 2. Execute the prompt returned by `get_next_task` in this environment (repo, tools, browser if available).
 3. Verify the work actually succeeded.
 4. Call `complete_task` with that `taskId`, the output, and a real summary of what was done — ONLY after the work is verified. Never mark unverified or fabricated work complete.
